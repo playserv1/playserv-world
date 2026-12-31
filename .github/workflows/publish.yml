@@ -1,0 +1,24 @@
+name: publish
+
+# A branch incoming/<version> carries the files of one version in assets/. This makes them a release and removes the branch.
+on:
+  push:
+    branches: ['incoming/**']
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="${GITHUB_REF_NAME#incoming/}"
+          KIND=--latest
+          case "$VERSION" in *-*) KIND=--prerelease ;; esac
+          gh release create "v$VERSION" assets/* "$KIND" --target main --title "playserv-world $VERSION" \
+            --notes "Install or update: see the [README](https://github.com/${GITHUB_REPOSITORY}#install)."
+          git push origin --delete "$GITHUB_REF_NAME"
